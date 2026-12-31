@@ -20,7 +20,24 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient());
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        pool.execute(() -> {
+            String html = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL("https://raw.githubusercontent.com/valygy/valenkomik/main/app/src/main/assets/index.html").openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                if (c.getResponseCode() == 200) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    InputStream in = c.getInputStream(); byte[] buf = new byte[8192]; int n;
+                    while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+                    html = bos.toString(StandardCharsets.UTF_8.name());
+                }
+            } catch (Exception ignored) {}
+            final String remote = html;
+            runOnUiThread(() -> {
+                if (remote != null && remote.contains("ValenKomik")) web.loadDataWithBaseURL("https://valenkomik.local/", remote, "text/html", "UTF-8", null);
+                else web.loadUrl("file:///android_asset/index.html");
+            });
+        });
     }
     public class Bridge {
         @JavascriptInterface public void fetch(final String id, final String url) {
