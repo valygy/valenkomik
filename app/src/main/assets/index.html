@@ -21,7 +21,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e63946;color:#ff
 let src='sii', seq=0; const cbs={};
 window.__cb=(id,txt)=>{cbs[id]&&cbs[id](txt);delete cbs[id]};
 function get(url){return new Promise(res=>{const id='c'+(++seq);cbs[id]=res;Android.fetch(id,url)})}
-async function getMd(url){let t=await get(url);if(t.includes('Connection closed')||t.startsWith('{"error"')){for(const u of [url,'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url)]){try{const r=await fetch(u);t=await r.text();if(t.includes('"data"'))break}catch(e){}}}return t}
+async function getMd(url){let t=await get('https://apival.style.dev/api/manga?url='+encodeURIComponent(url));if(!t.includes('"data"')){try{t=await (await fetch(url)).text()}catch(e){}}return t}
 const app=document.getElementById('app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function setSrc(s){src=s;document.getElementById('t-sii').className=s==='sii'?'on':'';document.getElementById('t-md').className=s==='md'?'on':'';home()}
