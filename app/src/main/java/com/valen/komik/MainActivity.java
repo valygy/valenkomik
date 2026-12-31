@@ -1,0 +1,46 @@
+package com.valen.komik;
+import android.app.Activity;
+import android.os.Bundle;
+import android.webkit.*;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.*;
+public class MainActivity extends Activity {
+    private WebView web;
+    private final ExecutorService pool = Executors.newCachedThreadPool();
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient());
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+    }
+    public class Bridge {
+        @JavascriptInterface public void fetch(final String id, final String url) {
+            pool.execute(() -> {
+                String out;
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
+                    c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                    InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192]; int n;
+                    while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+                    out = bos.toString(StandardCharsets.UTF_8.name());
+                } catch (Exception e) { out = "{\"error\":\"" + e.getMessage() + "\"}"; }
+                final String js = "window.__cb(" + JSONObject.quote(id) + "," + JSONObject.quote(out) + ")";
+                runOnUiThread(() -> web.evaluateJavascript(js, null));
+            });
+        }
+    }
+    static class JSONObject { static String quote(String s){ return org.json.JSONObject.quote(s); } }
+    @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+}
