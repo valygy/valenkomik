@@ -24,10 +24,10 @@ function get(url){return new Promise(res=>{const id='c'+(++seq);cbs[id]=res;Andr
 const app=document.getElementById('app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function setSrc(s){src=s;document.getElementById('t-sii').className=s==='sii'?'on':'';document.getElementById('t-md').className=s==='md'?'on':'';home()}
-async function home(){app.innerHTML='<p class="msg">Memuat...</p>';src==='sii'?siiList(await get('https://siikomik.com/komik')):mdList(JSON.parse(await get('https://api.mangadex.org/manga?limit=24&order[followedCount]=desc&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive')))}
+async function home(){app.innerHTML='<p class="msg">Memuat...</p>';try{src==='sii'?siiList(await get('https://siikomik.com/komik')):mdList(JSON.parse(await get('https://api.mangadex.org/manga?limit=24&order%5BfollowedCount%5D=desc&includes%5B%5D=cover_art&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive')))}catch(e){app.innerHTML='<p class="msg">Error: '+esc(e.message)+'</p>'}}
 async function cari(){const q=document.getElementById('q').value.trim();if(!q)return home();app.innerHTML='<p class="msg">Mencari...</p>';
  if(src==='sii')siiList(await get('https://siikomik.com/komik?q='+encodeURIComponent(q)));
- else mdList(JSON.parse(await get('https://api.mangadex.org/manga?limit=24&title='+encodeURIComponent(q)+'&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive')))}
+ else mdList(JSON.parse(await get('https://api.mangadex.org/manga?limit=24&title='+encodeURIComponent(q)+'&includes%5B%5D=cover_art&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive')))}
 function siiParse(html){html=html.replace(/\\u0026/g,'&').replace(/&amp;/g,'&');const out=[],seen=new Set();
  const re=/href="\/komik\/([a-z0-9-]+)\/"[^>]*>(?:(?!<\/a>)[\s\S])*?<img[^>]+(?:src|srcSet)="([^"]+)"[^>]*alt="([^"]*)"/g;let m;
  while(m=re.exec(html)){if(seen.has(m[1]))continue;seen.add(m[1]);out.push({slug:m[1],judul:m[3],cover:m[2].split(' ')[0]})}return out}
