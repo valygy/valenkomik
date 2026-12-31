@@ -1,0 +1,52 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ValenKomik</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#111;color:#eee}
+header{position:sticky;top:0;background:#1b1b1b;padding:12px;z-index:2}
+h1{margin:0 0 10px;font-size:20px}.row{display:flex;gap:8px}
+input{flex:1;padding:10px;border-radius:8px;border:0;background:#2a2a2a;color:#eee}
+button{padding:10px 14px;border:0;border-radius:8px;background:#e63946;color:#fff}
+.tabs{display:flex;gap:8px;margin-top:10px}.tabs button{background:#2a2a2a;flex:1}.tabs button.on{background:#e63946}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.card{background:#1e1e1e;border-radius:10px;overflow:hidden}.card img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#333}
+.card p{margin:6px;font-size:12px;line-height:1.3;height:32px;overflow:hidden}
+.list{padding:12px}.ch{display:block;width:100%;text-align:left;background:#222;color:#eee;margin:6px 0}
+.reader img{width:100%;display:block}.msg{padding:20px;text-align:center;color:#aaa}
+</style></head><body>
+<header><h1>ValenKomik</h1>
+<div class="row"><input id="q" placeholder="Cari judul..."><button onclick="cari()">Cari</button></div>
+<div class="tabs"><button id="t-sii" class="on" onclick="setSrc('sii')">Siikomik</button><button id="t-md" onclick="setSrc('md')">MangaDex</button></div>
+</header><main id="app"><p class="msg">Memuat...</p></main>
+<script>
+let src='sii', seq=0; const cbs={};
+window.__cb=(id,txt)=>{cbs[id]&&cbs[id](txt);delete cbs[id]};
+function get(url){return new Promise(res=>{const id='c'+(++seq);cbs[id]=res;Android.fetch(id,url)})}
+const app=document.getElementById('app');
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function setSrc(s){src=s;document.getElementById('t-sii').className=s==='sii'?'on':'';document.getElementById('t-md').className=s==='md'?'on':'';home()}
+async function home(){app.innerHTML='<p class="msg">Memuat...</p>';src==='sii'?siiList(await get('https://siikomik.com/komik')):mdList(JSON.parse(await get('https://api.mangadex.org/manga?limit=24&order[followedCount]=desc&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive')))}
+async function cari(){const q=document.getElementById('q').value.trim();if(!q)return home();app.innerHTML='<p class="msg">Mencari...</p>';
+ if(src==='sii')siiList(await get('https://siikomik.com/komik?q='+encodeURIComponent(q)));
+ else mdList(JSON.parse(await get('https://api.mangadex.org/manga?limit=24&title='+encodeURIComponent(q)+'&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive')))}
+function siiParse(html){html=html.replace(/\\u0026/g,'&').replace(/&amp;/g,'&');const out=[],seen=new Set();
+ const re=/href="\/komik\/([a-z0-9-]+)\/"[^>]*>(?:(?!<\/a>)[\s\S])*?<img[^>]+(?:src|srcSet)="([^"]+)"[^>]*alt="([^"]*)"/g;let m;
+ while(m=re.exec(html)){if(seen.has(m[1]))continue;seen.add(m[1]);out.push({slug:m[1],judul:m[3],cover:m[2].split(' ')[0]})}return out}
+function siiList(html){const items=siiParse(html);app.innerHTML=items.length?'<div class="grid">'+items.map(x=>`<div class="card" onclick="siiDetail('${x.slug}')"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.judul)}</p></div>`).join('')+'</div>':'<p class="msg">Tidak ketemu</p>'}
+async function siiDetail(slug){app.innerHTML='<p class="msg">Memuat chapter...</p>';const html=(await get('https://siikomik.com/komik/'+slug+'/')).replace(/\\u0026/g,'&');
+ const seen=new Set(),chs=[];for(const m of html.matchAll(new RegExp('href="/komik/'+slug+'/(chapter-[^"/]+)/"','g'))){if(!seen.has(m[1])){seen.add(m[1]);chs.push(m[1].replace('chapter-',''))}}
+ chs.sort((a,b)=>parseFloat(a)-parseFloat(b));
+ app.innerHTML='<div class="list"><button onclick="home()">← Kembali</button><h3>'+esc(slug)+'</h3>'+chs.map(c=>`<button class="ch" onclick="siiBaca('${slug}','${c}')">Chapter ${c}</button>`).join('')+'</div>'}
+async function siiBaca(slug,ch){app.innerHTML='<p class="msg">Memuat halaman...</p>';const html=(await get(`https://siikomik.com/komik/${slug}/chapter-${ch}/`)).replace(/\\u0026/g,'&').replace(/&amp;/g,'&');
+ const seen=new Set(),pages=[];for(const m of html.matchAll(/https:\/\/siikomik\.com\/api\/media\/legacy\/manga_[^"\\ ]+?\.(?:webp|jpg|png)(?:\?[^"\\ ]*)?/g)){const k=m[0].split('?')[0];if(!seen.has(k)){seen.add(k);pages.push(m[0])}}
+ pages.sort();app.innerHTML='<div class="list"><button onclick="siiDetail(\''+slug+'\')">← Chapter</button></div><div class="reader">'+pages.map(p=>`<img loading="lazy" src="${esc(p)}">`).join('')+'</div>';window.scrollTo(0,0)}
+function mdList(d){const items=(d.data||[]).map(m=>{const t=m.attributes.title;const rel=(m.relationships||[]).find(x=>x.type==='cover_art');
+ return{id:m.id,judul:t.en||t['ja-ro']||Object.values(t)[0],cover:rel?`https://uploads.mangadex.org/covers/${m.id}/${rel.attributes.fileName}.512.jpg`:''}});
+ app.innerHTML='<div class="grid">'+items.map(x=>`<div class="card" onclick="mdDetail('${x.id}')"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.judul)}</p></div>`).join('')+'</div>'}
+async function mdDetail(id){app.innerHTML='<p class="msg">Memuat chapter...</p>';
+ const d=JSON.parse(await get(`https://api.mangadex.org/manga/${id}/feed?limit=100&order[chapter]=asc&translatedLanguage[]=id&translatedLanguage[]=en&contentRating[]=safe&contentRating[]=suggestive`));
+ app.innerHTML='<div class="list"><button onclick="home()">← Kembali</button>'+(d.data||[]).map(c=>`<button class="ch" onclick="mdBaca('${c.id}')">Chapter ${esc(c.attributes.chapter||'-')} (${esc(c.attributes.translatedLanguage)})</button>`).join('')+'</div>'}
+async function mdBaca(id){app.innerHTML='<p class="msg">Memuat halaman...</p>';const d=JSON.parse(await get('https://api.mangadex.org/at-home/server/'+id));
+ const pages=(d.chapter.data||[]).map(f=>`${d.baseUrl}/data/${d.chapter.hash}/${f}`);
+ app.innerHTML='<div class="reader">'+pages.map(p=>`<img loading="lazy" src="${esc(p)}">`).join('')+'</div>';window.scrollTo(0,0)}
+home();
+</script></body></html>
