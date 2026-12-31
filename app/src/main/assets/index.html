@@ -39,7 +39,7 @@ async function siiDetail(slug){app.innerHTML='<p class="msg">Memuat chapter...</
 async function siiBaca(slug,ch){app.innerHTML='<p class="msg">Memuat halaman...</p>';const html=(await get(`https://siikomik.com/komik/${slug}/chapter-${ch}/`)).replace(/\\u0026/g,'&').replace(/&amp;/g,'&');
  const seen=new Set(),pages=[];for(const m of html.matchAll(/https:\/\/siikomik\.com\/api\/media\/legacy\/manga_[^"\\ ]+?\.(?:webp|jpg|png)(?:\?[^"\\ ]*)?/g)){const k=m[0].split('?')[0];if(!seen.has(k)){seen.add(k);pages.push(m[0])}}
  pages.sort();app.innerHTML='<div class="list"><button onclick="siiDetail(\''+slug+'\')">← Chapter</button></div><div class="reader">'+pages.map(p=>`<img loading="lazy" src="${esc(p)}">`).join('')+'</div>';window.scrollTo(0,0)}
-function mdList(d){const items=(d.data||[]).map(m=>{const t=m.attributes.title;const rel=(m.relationships||[]).find(x=>x.type==='cover_art');
+function mdList(d){if(!d.data||!d.data.length){app.innerHTML='<p class="msg">MangaDex kosong/error: '+esc(JSON.stringify(d).slice(0,200))+'</p>';return}const items=(d.data||[]).map(m=>{const t=m.attributes.title;const rel=(m.relationships||[]).find(x=>x.type==='cover_art');
  return{id:m.id,judul:t.en||t['ja-ro']||Object.values(t)[0],cover:rel?`https://uploads.mangadex.org/covers/${m.id}/${rel.attributes.fileName}.512.jpg`:''}});
  app.innerHTML='<div class="grid">'+items.map(x=>`<div class="card" onclick="mdDetail('${x.id}')"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.judul)}</p></div>`).join('')+'</div>'}
 async function mdDetail(id){app.innerHTML='<p class="msg">Memuat chapter...</p>';
