@@ -64,13 +64,13 @@ async function musikPlay(i){const x=window._tracks[i];const pl=document.getEleme
   const page=await get('https://y2-mate.sc/');
   const tm=page.match(/"signature":"([^"]+)","expires":(\d+)/);if(!tm)throw new Error('token tidak ketemu');
   const hd={'X-Init-Token':tm[1]+','+tm[2],'Referer':'https://y2-mate.sc/','Origin':'https://y2-mate.sc'};
-  let init=JSON.parse(await getH('https://eta.etacloud.org/api/v1/init?_='+Date.now(),hd));
+  let init={};try{init=JSON.parse(await getH('https://eta.etacloud.org/api/v1/init?_='+Date.now(),hd))}catch(e){}
   let dl='';
-  if(init.convertURL){let cv=JSON.parse(await getH(init.convertURL+'&v='+v+'&f=mp3&_='+Date.now(),hd));
-   if(cv.redirect&&cv.redirectURL)cv=JSON.parse(await getH(cv.redirectURL+'&v='+v+'&f=mp3&_='+Date.now(),hd));
+  if(init.convertURL){let cv={};try{cv=JSON.parse(await getH(init.convertURL+'&v='+v+'&f=mp3&_='+Date.now(),hd))}catch(e){}
+   if(cv.redirect&&cv.redirectURL){try{cv=JSON.parse(await getH(cv.redirectURL+'&v='+v+'&f=mp3&_='+Date.now(),hd))}catch(e){cv={}}}
    dl=cv.downloadURL||'';
-   for(let n=0;n<20&&cv.progressURL;n++){const pr=JSON.parse(await getH(cv.progressURL+'&_='+Date.now(),hd));if(pr.progress>=3)break;await new Promise(r=>setTimeout(r,3000))}}
-  if(!dl){const fb=JSON.parse(await getH('https://floral-haze-c337.holy-breeze-fec5.workers.dev/?m=i&v='+v+'&f=mp3&_='+Date.now(),hd));dl=fb.downloadURL||''}
+   for(let n=0;n<20&&cv.progressURL;n++){let pr={};try{pr=JSON.parse(await getH(cv.progressURL+'&_='+Date.now(),hd))}catch(e){break}if(pr.progress>=3)break;await new Promise(r=>setTimeout(r,3000))}}
+  if(!dl){let fb={};try{fb=JSON.parse(await getH('https://floral-haze-c337.holy-breeze-fec5.workers.dev/?m=i&v='+v+'&f=mp3&_='+Date.now(),hd))}catch(e){}dl=fb.downloadURL||'';for(let n=0;n<20&&fb.progressURL&&!dl;n++){let pr={};try{pr=JSON.parse(await getH(fb.progressURL+'&_='+Date.now(),hd))}catch(e){break}dl=pr.downloadURL||dl;if(pr.progress>=3)break;await new Promise(r=>setTimeout(r,3000))}}
   if(!dl)throw new Error('downloadURL kosong');
   const url=dl+'&v='+v+'&f=mp3&r=y2-mate.sc';
   pl.innerHTML='<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio id="au" controls autoplay style="width:100%"></audio></div>';
