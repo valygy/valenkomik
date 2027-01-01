@@ -57,6 +57,26 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> web.evaluateJavascript(js, null));
             });
         }
+        @JavascriptInterface public void fetchH(final String id, final String url, final String headersJson) {
+            pool.execute(() -> {
+                String out;
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
+                    org.json.JSONObject h = new org.json.JSONObject(headersJson);
+                    java.util.Iterator<String> it = h.keys();
+                    while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                    c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                    InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192]; int n;
+                    while (in != null && (n = in.read(buf)) != -1) bos.write(buf, 0, n);
+                    out = bos.toString(StandardCharsets.UTF_8.name());
+                } catch (Exception e) { out = "{\"error\":\"" + e.getMessage() + "\"}"; }
+                final String js = "window.__cb(" + JSONObject.quote(id) + "," + JSONObject.quote(out) + ")";
+                runOnUiThread(() -> web.evaluateJavascript(js, null));
+            });
+        }
     }
     static class JSONObject { static String quote(String s){ return org.json.JSONObject.quote(s); } }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
