@@ -15,7 +15,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e63946;color:#ff
 </style></head><body>
 <header><h1>ValenKomik</h1>
 <div class="row"><input id="q" placeholder="Cari judul..."><button onclick="cari()">Cari</button></div>
-<div class="tabs"><button id="t-sii" class="on" onclick="setSrc('sii')">Siikomik</button><button id="t-md" onclick="setSrc('md')">MangaDex</button></div>
+<div class="tabs"><button id="t-sii" class="on" onclick="setSrc('sii')">Siikomik</button><button id="t-md" onclick="setSrc('md')">MangaDex</button><button id="t-musik" onclick="setSrc('musik')">Musik</button></div>
 </header><main id="app"><p class="msg">Memuat...</p></main>
 <script>
 let src='sii', seq=0; const cbs={};
@@ -25,10 +25,10 @@ async function getMd(url){let t=await get('https://apival.style.dev/api/manga?ur
 const app=document.getElementById('app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const img=u=>u&&/mangadex|siikomik/.test(u)?'https://apival.style.dev/api/img?url='+encodeURIComponent(u):u;
-function setSrc(s){src=s;document.getElementById('t-sii').className=s==='sii'?'on':'';document.getElementById('t-md').className=s==='md'?'on':'';home()}
-async function home(){app.innerHTML='<p class="msg">Memuat...</p>';try{src==='sii'?siiList(await get('https://siikomik.com/komik')):mdList(JSON.parse(await getMd('https://api.mangadex.org/manga?limit=24&order%5BfollowedCount%5D=desc&includes%5B%5D=cover_art&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive')))}catch(e){app.innerHTML='<p class="msg">Error: '+esc(e.message)+'</p>'}}
+function setSrc(s){src=s;document.getElementById('t-sii').className=s==='sii'?'on':'';document.getElementById('t-md').className=s==='md'?'on':'';document.getElementById('t-musik').className=s==='musik'?'on':'';home()}
+async function home(){app.innerHTML='<p class="msg">Memuat...</p>';try{if(src==='musik')return musikHome();src==='sii'?siiList(await get('https://siikomik.com/komik')):mdList(JSON.parse(await getMd('https://api.mangadex.org/manga?limit=24&order%5BfollowedCount%5D=desc&includes%5B%5D=cover_art&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive')))}catch(e){app.innerHTML='<p class="msg">Error: '+esc(e.message)+'</p>'}}
 async function cari(){const q=document.getElementById('q').value.trim();if(!q)return home();app.innerHTML='<p class="msg">Mencari...</p>';
- if(src==='sii')siiList(await get('https://siikomik.com/komik?q='+encodeURIComponent(q)));
+ if(src==='musik')musikCari(q);else if(src==='sii')siiList(await get('https://siikomik.com/komik?q='+encodeURIComponent(q)));
  else mdList(JSON.parse(await getMd('https://api.mangadex.org/manga?limit=24&title='+encodeURIComponent(q)+'&includes%5B%5D=cover_art&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive')))}
 function siiParse(html){html=html.replace(/\\u0026/g,'&').replace(/&amp;/g,'&');const out=[],seen=new Set();
  const re=/href="\/komik\/([a-z0-9-]+)\/"[^>]*>(?:(?!<\/a>)[\s\S])*?<img[^>]+(?:src|srcSet)="([^"]+)"[^>]*alt="([^"]*)"/g;let m;
@@ -50,5 +50,14 @@ async function mdDetail(id){app.innerHTML='<p class="msg">Memuat chapter...</p>'
 async function mdBaca(id){app.innerHTML='<p class="msg">Memuat halaman...</p>';const d=JSON.parse(await getMd('https://api.mangadex.org/at-home/server/'+id));
  const pages=(d.chapter.data||[]).map(f=>`${d.baseUrl}/data/${d.chapter.hash}/${f}`);
  app.innerHTML='<div class="reader">'+pages.map(p=>`<img loading="lazy" src="${esc(img(p))}">`).join('')+'</div>';window.scrollTo(0,0)}
+async function musikHome(){app.innerHTML='<p class="msg">Cari lagu di kotak atas, terus tekan lagunya buat dengerin full.</p>'}
+async function musikCari(q){const d=JSON.parse(await get('https://apival.style.dev/api/xue/music/search?q='+encodeURIComponent(q)+'&apikey=apival-demo'));
+ const tr=(d.result&&d.result.tracks)||[];
+ app.innerHTML=tr.length?'<div class="grid">'+tr.map((x,i)=>`<div class="card" onclick="musikPlay(${i})"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.title)} - ${esc(x.artist)}</p></div>`).join('')+'</div><div id="player"></div>':'<p class="msg">Lagu tidak ketemu</p>';
+ window._tracks=tr}
+async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
+ const d=JSON.parse(await get('https://apival.style.dev/api/xue/music/play?title='+encodeURIComponent(x.title)+'&artist='+encodeURIComponent(x.artist)+'&apikey=apival-demo'));
+ const url=(d.result&&(d.result.url||d.result.audio||d.result.streamUrl))||d.url;
+ pl.innerHTML=url?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio controls autoplay style="width:100%" src="'+esc(url)+'"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>'}
 home();
 </script></body></html>
