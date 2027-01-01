@@ -60,8 +60,10 @@ async function musikCari(q){const d=JSON.parse(await get('https://apival.style.d
  const tr=(d.result&&d.result.tracks)||[];
  app.innerHTML=tr.length?'<div class="grid">'+tr.map((x,i)=>`<div class="card" onclick="musikPlay(${i})"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.title)} - ${esc(x.artist)}</p></div>`).join('')+'</div><div id="player"></div>':'<p class="msg">Lagu tidak ketemu</p>';
  window._tracks=tr}
-async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');
- pl.innerHTML='<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio controls autoplay style="width:100%" src="https://apival.style.dev/api/xue/music/play?title='+encodeURIComponent(x.title)+'&artist='+encodeURIComponent(x.artist)+'&apikey=apival-demo"></audio></div>';
- window.scrollTo(0,document.body.scrollHeight)}
+async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
+ try{const d=JSON.parse(await get('https://apival.style.dev/api/xue/music/play?title='+encodeURIComponent(x.title)+'&artist='+encodeURIComponent(x.artist)+(x.duration?'&duration='+x.duration:'')));
+  const url=(d.result&&d.result.streamUrl)||d.streamUrl;if(!url)throw new Error(d.error||'kosong');
+  pl.innerHTML='<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio controls autoplay style="width:100%" src="'+esc(url.startsWith('http')?url:'https://apival.style.dev'+url)+'"></audio></div>';
+ }catch(e){pl.innerHTML='<p class="msg">Gagal full: '+esc(e.message)+'. Preview 30 detik:</p><audio controls autoplay style="width:100%" src="'+esc(x.previewUrl||'')+'"></audio>'}}
 home();
 </script></body></html>
