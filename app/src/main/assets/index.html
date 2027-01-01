@@ -56,7 +56,7 @@ async function musikCari(q){const d=JSON.parse(await get('https://apival.style.d
  app.innerHTML=tr.length?'<div class="grid">'+tr.map((x,i)=>`<div class="card" onclick="musikPlay(${i})"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.title)} - ${esc(x.artist)}</p></div>`).join('')+'</div><div id="player"></div>':'<p class="msg">Lagu tidak ketemu</p>';
  window._tracks=tr}
 async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
- const d=JSON.parse(await get('https://apival.style.dev/api/xue/music/play?title='+encodeURIComponent(x.title)+'&artist='+encodeURIComponent(x.artist)+'&apikey=apival-demo'));
+ const d=JSON.parse(await get('https://apival.style.dev/api/music-full?q='+encodeURIComponent(x.artist+' '+x.title)));
  const url=(d.result&&(d.result.url||d.result.audio||d.result.streamUrl))||d.url;
  pl.innerHTML=(url||x.previewUrl)?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio controls autoplay style="width:100%" src="'+esc(url||x.previewUrl)+'"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>'}
 home();
