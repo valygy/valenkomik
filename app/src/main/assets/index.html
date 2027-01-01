@@ -22,6 +22,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e63946;color:#ff
 let src='sii', seq=0; const cbs={};
 window.__cb=(id,txt)=>{cbs[id]&&cbs[id](txt);delete cbs[id]};
 function get(url){return new Promise(res=>{const id='c'+(++seq);cbs[id]=res;Android.fetch(id,url)})}
+function getH(url,h){return new Promise(res=>{const id='c'+(++seq);cbs[id]=res;Android.fetchH(id,url,JSON.stringify(h))})}
 async function getMd(url){let t=await get('https://apival.style.dev/api/manga?url='+encodeURIComponent(url));if(!t.includes('"data"')){try{t=await (await fetch(url)).text()}catch(e){}}return t}
 const app=document.getElementById('app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -57,8 +58,23 @@ async function musikCari(q){const d=JSON.parse(await get('https://apival.style.d
  app.innerHTML=tr.length?'<div class="grid">'+tr.map((x,i)=>`<div class="card" onclick="musikPlay(${i})"><img loading="lazy" src="${esc(x.cover)}"><p>${esc(x.title)} - ${esc(x.artist)}</p></div>`).join('')+'</div><div id="player"></div>':'<p class="msg">Lagu tidak ketemu</p>';
  window._tracks=tr}
 async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
- const d=JSON.parse(await get('https://apival.style.dev/api/music-full?q='+encodeURIComponent(x.artist+' '+x.title)));
- const url=(d.result&&(d.result.url||d.result.audio||d.result.streamUrl))||d.url;
- pl.innerHTML=(url||x.previewUrl)?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio id="au" controls autoplay style="width:100%"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>';const au=document.getElementById('au');if(au){const u=url||x.previewUrl;u=u.includes('.m3u8')?'https://apival.style.dev/api/hls?url='+encodeURIComponent(u):u;if(u.includes('/api/hls')&&window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(u);h.attachMedia(au);au.play()}else{au.src=u;au.play()}}}
+ try{
+  const yt=await get('https://www.youtube.com/results?search_query='+encodeURIComponent(x.artist+' '+x.title));
+  const vm=yt.match(/"videoId":"([\w-]{11})"/);if(!vm)throw new Error('video tidak ketemu');const v=vm[1];
+  const page=await get('https://y2-mate.sc/');
+  const tm=page.match(/"signature":"([^"]+)","expires":(\d+)/);if(!tm)throw new Error('token tidak ketemu');
+  const hd={'X-Init-Token':tm[1]+','+tm[2],'Referer':'https://y2-mate.sc/','Origin':'https://y2-mate.sc'};
+  let init=JSON.parse(await getH('https://eta.etacloud.org/api/v1/init?_='+Date.now(),hd));
+  let dl='';
+  if(init.convertURL){let cv=JSON.parse(await getH(init.convertURL+'&v='+v+'&f=mp3&_='+Date.now(),hd));
+   if(cv.redirect&&cv.redirectURL)cv=JSON.parse(await getH(cv.redirectURL+'&v='+v+'&f=mp3&_='+Date.now(),hd));
+   dl=cv.downloadURL||'';
+   for(let n=0;n<20&&cv.progressURL;n++){const pr=JSON.parse(await getH(cv.progressURL+'&_='+Date.now(),hd));if(pr.progress>=3)break;await new Promise(r=>setTimeout(r,3000))}}
+  if(!dl){const fb=JSON.parse(await getH('https://floral-haze-c337.holy-breeze-fec5.workers.dev/?m=i&v='+v+'&f=mp3&_='+Date.now(),hd));dl=fb.downloadURL||''}
+  if(!dl)throw new Error('downloadURL kosong');
+  const url=dl+'&v='+v+'&f=mp3&r=y2-mate.sc';
+  pl.innerHTML='<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio id="au" controls autoplay style="width:100%"></audio></div>';
+  const au=document.getElementById('au');au.src=url;au.play();
+ }catch(e){pl.innerHTML='<p class="msg">Gagal full: '+esc(e.message)+'. Preview 30 detik:</p><audio controls autoplay style="width:100%" src="'+esc(x.previewUrl||'')+'"></audio>'}}
 home();
 </script></body></html>
