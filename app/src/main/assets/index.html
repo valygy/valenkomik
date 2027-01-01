@@ -59,6 +59,6 @@ async function musikCari(q){const d=JSON.parse(await get('https://apival.style.d
 async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
  const d=JSON.parse(await get('https://apival.style.dev/api/music-full?q='+encodeURIComponent(x.artist+' '+x.title)));
  const url=(d.result&&(d.result.url||d.result.audio||d.result.streamUrl))||d.url;
- pl.innerHTML=(url||x.previewUrl)?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio id="au" controls autoplay style="width:100%"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>';const au=document.getElementById('au');if(au){const u=url||x.previewUrl;if(u.includes('.m3u8')&&window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(u);h.attachMedia(au);au.play()}else{au.src=u;au.play()}}}
+ pl.innerHTML=(url||x.previewUrl)?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio id="au" controls autoplay style="width:100%"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>';const au=document.getElementById('au');if(au){const u=url||x.previewUrl;u=u.includes('.m3u8')?'https://apival.style.dev/api/hls?url='+encodeURIComponent(u):u;if(u.includes('/api/hls')&&window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(u);h.attachMedia(au);au.play()}else{au.src=u;au.play()}}}
 home();
 </script></body></html>
