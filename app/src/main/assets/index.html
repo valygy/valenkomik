@@ -59,8 +59,8 @@ async function musikCari(q){const d=JSON.parse(await get('https://apival.style.d
  window._tracks=tr}
 async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
  try{
-  const yt=await get('https://www.youtube.com/results?search_query='+encodeURIComponent(x.artist+' '+x.title));
-  const vm=yt.match(/"videoId":"([\w-]{11})"/);if(!vm)throw new Error('video tidak ketemu');const v=vm[1];
+  const ys=JSON.parse(await get('https://apival.style.dev/api/ytsearch?q='+encodeURIComponent(x.artist+' '+x.title)));
+  const v=ys.result&&ys.result.id;if(!v)throw new Error('video tidak ketemu');
   const page=await get('https://y2-mate.sc/');
   const tm=page.match(/"signature":"([^"]+)","expires":(\d+)/);if(!tm)throw new Error('token tidak ketemu');
   const hd={'X-Init-Token':tm[1]+','+tm[2],'Referer':'https://y2-mate.sc/','Origin':'https://y2-mate.sc'};
