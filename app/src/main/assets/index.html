@@ -17,6 +17,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e63946;color:#ff
 <div class="row"><input id="q" placeholder="Cari judul..."><button onclick="cari()">Cari</button></div>
 <div class="tabs"><button id="t-sii" class="on" onclick="setSrc('sii')">Siikomik</button><button id="t-md" onclick="setSrc('md')">MangaDex</button><button id="t-musik" onclick="setSrc('musik')">Musik</button></div>
 </header><main id="app"><p class="msg">Memuat...</p></main>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script>
 let src='sii', seq=0; const cbs={};
 window.__cb=(id,txt)=>{cbs[id]&&cbs[id](txt);delete cbs[id]};
@@ -58,6 +59,6 @@ async function musikCari(q){const d=JSON.parse(await get('https://apival.style.d
 async function musikPlay(i){const x=window._tracks[i];const pl=document.getElementById('player');pl.innerHTML='<p class="msg">Menyiapkan audio full '+esc(x.title)+'...</p>';window.scrollTo(0,document.body.scrollHeight);
  const d=JSON.parse(await get('https://apival.style.dev/api/music-full?q='+encodeURIComponent(x.artist+' '+x.title)));
  const url=(d.result&&(d.result.url||d.result.audio||d.result.streamUrl))||d.url;
- pl.innerHTML=(url||x.previewUrl)?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio controls autoplay style="width:100%" src="'+esc(url||x.previewUrl)+'"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>'}
+ pl.innerHTML=(url||x.previewUrl)?'<div class="list"><h3>'+esc(x.title)+' - '+esc(x.artist)+'</h3><audio id="au" controls autoplay style="width:100%"></audio></div>':'<p class="msg">Gagal: '+esc(d.error||JSON.stringify(d).slice(0,150))+'</p>';const au=document.getElementById('au');if(au){const u=url||x.previewUrl;if(u.includes('.m3u8')&&window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(u);h.attachMedia(au);au.play()}else{au.src=u;au.play()}}}
 home();
 </script></body></html>
