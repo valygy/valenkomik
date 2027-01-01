@@ -12,6 +12,9 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
+        getWindow().setStatusBarColor(0xFF0057FF);
+        getWindow().setNavigationBarColor(0xFFFFFFFF);
+        web.setBackgroundColor(0xFFF4F6FB);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
